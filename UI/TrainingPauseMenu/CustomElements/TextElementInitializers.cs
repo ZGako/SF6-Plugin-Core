@@ -42,6 +42,18 @@ public class TabInitializer : CustomElementBase
 }
 
 /// <summary>
+///    Initializes a non-selectable horizontal line separator (<see cref="app.training.ItemType.LINE" />) between rows in a Training Pause Menu page.
+/// </summary>
+public class LineInitializer : CustomElementBase
+{
+    public LineInitializer()
+    {
+        Type = app.training.ItemType.LINE;
+        IsCantFocus = true;
+    }
+}
+
+/// <summary>
 ///     Initializes a selectable option entry inside a <see cref="SpinnerInitializer" /> (<c>SPIN_ITEM</c> or
 ///     <c>SPIN_ITEM_GUIDE</c> when paired with an inline button prompt icon).
 /// </summary>
