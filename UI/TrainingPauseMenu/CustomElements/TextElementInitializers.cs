@@ -26,6 +26,22 @@ public class RowButtonInitializer : CustomElementBase
 }
 
 /// <summary>
+///     Configures a top-level Training Pause Menu tab button.
+/// </summary>
+/// <param name="message">Label text displayed on the tab.</param>
+/// <param name="guideMessage">Help description displayed in the footer bar when focused.</param>
+/// <param name="isEnabled">Whether the tab is initially enabled.</param>
+public class TabInitializer : CustomElementBase
+{
+    public TabInitializer(CustomMessage message)
+    {
+        Type = app.training.ItemType.TEXT_ONLY;
+        MessageID = message;
+        IsEnabled = true;
+    }
+}
+
+/// <summary>
 ///     Initializes a selectable option entry inside a <see cref="SpinnerInitializer" /> (<c>SPIN_ITEM</c> or
 ///     <c>SPIN_ITEM_GUIDE</c> when paired with an inline button prompt icon).
 /// </summary>
