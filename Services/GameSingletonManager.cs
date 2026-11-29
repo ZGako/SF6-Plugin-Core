@@ -16,6 +16,7 @@ public static class GameSingletonManager
     private static readonly GameSingletonTypes[] AllSingletonTypes = Enum.GetValues<GameSingletonTypes>();
     private static volatile bool _isReleasingTrainingManager;
     private static volatile bool _isReleasingReplayUICtrl;
+    private static volatile bool _isReleasingBattleTimeLineManager;
 
     // Publicly accessible singleton instances
 
@@ -118,6 +119,25 @@ public static class GameSingletonManager
     }
 
     /// <summary>
+    ///     Gets the active <see cref="app.esports.BattleTimeLineManager" /> once <c>_IsInit</c> is true, or
+    ///     <see langword="null" /> before initialization or while teardown is in progress.
+    /// </summary>
+    public static app.esports.BattleTimeLineManager? BattleTimeLineManager
+    {
+        get
+        {
+            if (_isReleasingBattleTimeLineManager) return null;
+            if (field != null) return field;
+
+            var btlm = API.GetManagedSingletonT<app.esports.BattleTimeLineManager>();
+            if (btlm != null && btlm._IsInit) field = btlm;
+
+            return field;
+        }
+        private set;
+    }
+
+    /// <summary>
     ///     Gets the game's <see cref="app.OptionManager" /> singleton once <c>mInitEndFlag</c> is true and
     ///     <c>UnitLists</c> is non-null, or <see langword="null" /> before options data has loaded.
     /// </summary>
@@ -166,9 +186,6 @@ public static class GameSingletonManager
 
             SingletonReadyStates[singletonType] = true;
 
-            if (singletonType == GameSingletonTypes.TrainingManager)
-                LogTrainingManagerState("OnReady");
-
             // Callbacks are optional: only fire them if something registered
             if (RegisteredSingletons.TryGetValue(singletonType, out var hooks))
                 try
@@ -197,6 +214,7 @@ public static class GameSingletonManager
             GameSingletonTypes.OptionManager => OptionManager != null,
             GameSingletonTypes.ShortcutSetting => ShortcutSetting != null,
             GameSingletonTypes.ReplayUICtrl => ReplayUICtrl != null,
+            GameSingletonTypes.BattleTimeLineManager => BattleTimeLineManager != null,
             _ => false
         };
     }
@@ -258,56 +276,11 @@ public static class GameSingletonManager
         }
     }
 
-    private static void LogTrainingManagerState(string phase, bool? wasReady = null)
-    {
-        try
-        {
-            var tmMo = API.GetManagedSingleton("app.training.TrainingManager");
-            var tmAddr = tmMo?.GetAddress() ?? 0;
-            if (tmMo == null || tmAddr == 0 || !ManagedObject.IsManagedObject(tmAddr))
-            {
-                API.LogInfo(
-                    $"[GameSingletonManager] TrainingManager {phase}: singleton=null (wasReady={wasReady?.ToString() ?? "n/a"})");
-                return;
-            }
-
-            var tm = tmMo.As<app.training.TrainingManager>();
-            if (tm == null)
-            {
-                API.LogInfo(
-                    $"[GameSingletonManager] TrainingManager {phase}: addr=0x{tmAddr:X}, proxy=null (wasReady={wasReady?.ToString() ?? "n/a"})");
-                return;
-            }
-
-            var uiDataMo = app.training.TrainingManager.REFType?.GetField("_UIData")
-                ?.GetDataBoxed(tmAddr, false) as ManagedObject;
-            var uiDataAddr = uiDataMo?.GetAddress() ?? 0;
-            var isValidUiData = uiDataAddr != 0 && ManagedObject.IsManagedObject(uiDataAddr);
-            var menuDataMo = isValidUiData
-                ? app.training.TrainingPauseMenuUserData.REFType?.GetField("_MenuData")
-                    ?.GetDataBoxed(uiDataAddr, false) as ManagedObject
-                : null;
-            var menuDataAddr = menuDataMo?.GetAddress() ?? 0;
-
-            API.LogInfo(
-                $"[GameSingletonManager] TrainingManager {phase}: wasReady={wasReady?.ToString() ?? "n/a"}, " +
-                $"IsInit={tm.IsInit}, IsSetuped={tm.IsSetuped}, IsLoaded={tm.IsLoaded}, " +
-                $"_IsReqRelease={tm._IsReqRelease}, _UIData=0x{uiDataAddr:X}, _MenuData=0x{menuDataAddr:X}");
-        }
-        catch (Exception ex)
-        {
-            API.LogWarning($"[GameSingletonManager] Failed logging TrainingManager state ({phase}): {ex.Message}");
-        }
-    }
-
     private static void ReleaseTrainingManagerState()
     {
         _isReleasingTrainingManager = true;
 
-        var isReady = SingletonReadyStates.TryGetValue(GameSingletonTypes.TrainingManager, out var ready) && ready;
-        LogTrainingManagerState("ReleasePre", isReady);
-
-        if (isReady)
+        if (SingletonReadyStates.TryGetValue(GameSingletonTypes.TrainingManager, out var isReady) && isReady)
         {
             if (RegisteredSingletons.TryGetValue(GameSingletonTypes.TrainingManager, out var hooks))
                 hooks.InvokeOnRelease();
@@ -607,10 +580,87 @@ public static class GameSingletonManager
         _isReleasingReplayUICtrl = false;
     }
 
+    /// <summary>
+    ///     Subscribes to the multi-session lifecycle of <see cref="BattleTimeLineManager" />. Invokes
+    ///     <paramref name="onReady" /> immediately if already initialized, and keeps both callbacks registered across
+    ///     subsequent initialization/release cycles.
+    /// </summary>
+    /// <param name="onReady">Invoked once <c>BattleTimeLineManager._IsInit</c> is true.</param>
+    /// <param name="onRelease">Optional cleanup invoked before <c>BattleTimeLineManager.Release</c> runs.</param>
+    public static void RegisterBattleTimeLineManager(Action onReady, Action? onRelease = null)
+    {
+        RegisterSingleton(GameSingletonTypes.BattleTimeLineManager, true, onReady, onRelease);
+    }
+
+    /// <summary>
+    ///     Unsubscribes callbacks previously added via <see cref="RegisterBattleTimeLineManager" /> so hot-unloading a
+    ///     mod does not leave stale delegate references in Core.
+    /// </summary>
+    /// <param name="onReady">The ready delegate passed to <see cref="RegisterBattleTimeLineManager" />.</param>
+    /// <param name="onRelease">
+    ///     The release delegate passed to <see cref="RegisterBattleTimeLineManager" />, if any.
+    /// </param>
+    public static void UnregisterBattleTimeLineManager(Action onReady, Action? onRelease = null)
+    {
+        if (RegisteredSingletons.TryGetValue(GameSingletonTypes.BattleTimeLineManager, out var hooks))
+        {
+            hooks.OnReady -= onReady;
+            if (onRelease != null) hooks.OnRelease -= onRelease;
+        }
+    }
+
+    private static void ReleaseBattleTimeLineManagerState()
+    {
+        _isReleasingBattleTimeLineManager = true;
+
+        var isReady = SingletonReadyStates.TryGetValue(GameSingletonTypes.BattleTimeLineManager, out var ready) && ready;
+        if (!isReady) return;
+
+        if (RegisteredSingletons.TryGetValue(GameSingletonTypes.BattleTimeLineManager, out var hooks))
+            try
+            {
+                hooks.InvokeOnRelease();
+            }
+            catch (Exception ex)
+            {
+                API.LogError($"[GameSingletonManager] Exception in BattleTimeLineManager OnRelease callback: {ex}");
+            }
+
+        BattleTimeLineManager = null;
+        SingletonReadyStates[GameSingletonTypes.BattleTimeLineManager] = false;
+    }
+
+    /// <summary>
+    ///     REFramework pre-hook on <c>app.esports.BattleTimeLineManager.Release</c> (not intended for direct calls by
+    ///     mods). Tears down registered mod state before release proceeds.
+    /// </summary>
+    /// <param name="args">Raw VM argument span (unused).</param>
+    /// <returns>
+    ///     Always <see cref="PreHookResult.Continue" /> so the engine finishes releasing <c>BattleTimeLineManager</c>.
+    /// </returns>
+    [MethodHook(typeof(app.esports.BattleTimeLineManager), "Release", MethodHookType.Pre)]
+    public static PreHookResult OnBattleTimeLineManagerReleasePre(Span<ulong> args)
+    {
+        ReleaseBattleTimeLineManagerState();
+        return PreHookResult.Continue;
+    }
+
+    /// <summary>
+    ///     REFramework post-hook on <c>app.esports.BattleTimeLineManager.Release</c> (not intended for direct calls by
+    ///     mods). Clears the in-flight release guard so future sessions can become ready again.
+    /// </summary>
+    /// <param name="retval">Raw return value from the hooked method (unused).</param>
+    [MethodHook(typeof(app.esports.BattleTimeLineManager), "Release", MethodHookType.Post)]
+    public static void OnBattleTimeLineManagerReleasePost(ref ulong retval)
+    {
+        _isReleasingBattleTimeLineManager = false;
+    }
+
     internal static void Clear()
     {
         _isReleasingTrainingManager = false;
         _isReleasingReplayUICtrl = false;
+        _isReleasingBattleTimeLineManager = false;
         SingletonReadyStates.Clear();
         RegisteredSingletons.Clear();
         UIAgentManager = null;
@@ -623,6 +673,7 @@ public static class GameSingletonManager
         OptionManager = null;
         ShortcutSetting = null;
         ReplayUICtrl = null;
+        BattleTimeLineManager = null;
     }
 
     private enum GameSingletonTypes
@@ -636,7 +687,8 @@ public static class GameSingletonManager
         GuiManager,
         OptionManager,
         ShortcutSetting,
-        ReplayUICtrl
+        ReplayUICtrl,
+        BattleTimeLineManager
 
         // Add others here later
     }
