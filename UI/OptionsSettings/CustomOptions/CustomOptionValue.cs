@@ -1,3 +1,4 @@
+using SF6_Plugin_Core.Memory;
 using SF6_Plugin_Core.UI.OptionsSettings.Core;
 
 namespace SF6_Plugin_Core.UI.OptionsSettings.CustomOptions;
@@ -117,9 +118,9 @@ public abstract class CustomOptionValue : CustomOptionBase, IUICustomOptionsValu
     public override void Clear()
     {
         base.Clear();
-        _valueDataMo?.ReleaseIfGlobalized();
+        _valueDataMo?.SafeRelease();
         _valueDataMo = null;
-        _valueSettingsMo?.ReleaseIfGlobalized();
+        _valueSettingsMo?.SafeRelease();
         _valueSettingsMo = null;
     }
 }

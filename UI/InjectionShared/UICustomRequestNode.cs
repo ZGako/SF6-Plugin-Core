@@ -1,3 +1,5 @@
+using SF6_Plugin_Core.Memory;
+
 namespace SF6_Plugin_Core.UI.InjectionShared;
 
 /// <summary>
@@ -111,7 +113,7 @@ public abstract class UICustomRequestNode<TType, TInstantiation>(Guid functionId
     internal void ClearNativeResources()
     {
         foreach (var child in ChildNodes) child.ClearNativeResources();
-        ChildDataArrayMo?.ReleaseIfGlobalized();
+        ChildDataArrayMo?.SafeRelease();
         ChildDataArrayMo = null;
 
         CustomInitializer.Clear();

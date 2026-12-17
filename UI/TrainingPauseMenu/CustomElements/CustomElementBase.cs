@@ -144,7 +144,7 @@ public abstract class CustomElementBase : IUICustomTrainingElementInitialization
         GuideMessageID?.Dispose();
         EndWordsGuid?.Dispose();
 
-        _customElementDataMo?.ReleaseIfGlobalized();
+        _customElementDataMo?.SafeRelease();
         _customElementDataMo = null;
     }
 

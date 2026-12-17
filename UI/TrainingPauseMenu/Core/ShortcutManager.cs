@@ -214,7 +214,7 @@ public static class ShortcutManager
             }
         }
 
-        _injectedSettingArrayMo?.ReleaseIfGlobalized();
+        _injectedSettingArrayMo?.SafeRelease();
         _injectedSettingArrayMo = null;
 
         // 4. Reset the type allocation and the dispatch tables
@@ -237,7 +237,7 @@ public static class ShortcutManager
         if (ActiveRegistrations.Count == 0)
         {
             // Fully restored, no need to keep the original cached anymore
-            _originalSettingArrayMo?.ReleaseIfGlobalized();
+            _originalSettingArrayMo?.SafeRelease();
             _originalSettingArrayMo = null;
             return;
         }
@@ -388,9 +388,9 @@ public static class ShortcutManager
             _hasApplied = false;
             foreach (var registration in removed) registration.Release();
 
-            _injectedSettingArrayMo?.ReleaseIfGlobalized();
+            _injectedSettingArrayMo?.SafeRelease();
             _injectedSettingArrayMo = null;
-            _originalSettingArrayMo?.ReleaseIfGlobalized();
+            _originalSettingArrayMo?.SafeRelease();
             _originalSettingArrayMo = null;
 
             _customTypeCount = 0;
@@ -430,7 +430,7 @@ public static class ShortcutManager
                         API.LogWarning($"[ShortcutManager] Failed to restore shortcut data before Init: {ex.Message}");
                     }
 
-                _originalSettingArrayMo?.ReleaseIfGlobalized();
+                _originalSettingArrayMo?.SafeRelease();
                 _originalSettingArrayMo = null;
             }
 
@@ -577,7 +577,7 @@ public static class ShortcutManager
         // Keep the cached original array in sync if it contained non-pre-existing types
         if (_originalSettingArrayMo == null) return;
 
-        _originalSettingArrayMo.ReleaseIfGlobalized();
+        _originalSettingArrayMo.SafeRelease();
         prunedMo.Globalize();
         _originalSettingArrayMo = prunedMo;
     }
@@ -786,9 +786,9 @@ public static class ShortcutManager
             Node.ItemMessage?.Dispose();
             Node.GuideMessage?.Dispose();
 
-            SettingDataMo?.ReleaseIfGlobalized();
+            SettingDataMo?.SafeRelease();
             SettingDataMo = null;
-            SaveDataMo?.ReleaseIfGlobalized();
+            SaveDataMo?.SafeRelease();
             SaveDataMo = null;
         }
     }

@@ -1,3 +1,4 @@
+using SF6_Plugin_Core.Memory;
 using SF6_Plugin_Core.Services;
 
 namespace SF6_Plugin_Core.UI.Helpers;
@@ -49,7 +50,7 @@ public static class UIPrefabLoader
         var prefab = prefabMo.As<via.Prefab>();
         if (prefab == null)
         {
-            prefabMo.ReleaseIfGlobalized();
+            prefabMo.SafeRelease();
             prefabRes.Release();
             throw new InvalidOperationException($"Failed to create prefab instance for prefab: {prefabPath}");
         }
@@ -86,7 +87,7 @@ public static class UIPrefabLoader
                             // Best-effort engine destroy on callback failure
                         }
 
-                        gameObjectMo.ReleaseIfGlobalized();
+                        gameObjectMo.SafeRelease();
                     }
                 }
                 finally
@@ -100,7 +101,7 @@ public static class UIPrefabLoader
 
         void Cleanup()
         {
-            prefabMo.ReleaseIfGlobalized();
+            prefabMo.SafeRelease();
             prefabRes.Release();
         }
     }

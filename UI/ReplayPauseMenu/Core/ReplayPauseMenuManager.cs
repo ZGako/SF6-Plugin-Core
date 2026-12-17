@@ -486,15 +486,15 @@ public static class ReplayPauseMenuManager
             var prevBuilt = snapshot.CurrentBuiltMenuItemsMo;
             snapshot.CurrentBuiltMenuItemsMo = null;
             if (prevBuilt != null)
-                PendingDisposals.Add(prevBuilt.ReleaseIfGlobalized);
+                PendingDisposals.Add(() => prevBuilt.SafeRelease());
 
             Snapshots.Remove(menuDataAddr);
             var menuDataMo = snapshot.MenuDataMo;
             var origMo = snapshot.OriginalMenuItemsMo;
             PendingDisposals.Add(() =>
             {
-                origMo.ReleaseIfGlobalized();
-                menuDataMo.ReleaseIfGlobalized();
+                origMo.SafeRelease();
+                menuDataMo.SafeRelease();
             });
             return;
         }
@@ -555,7 +555,7 @@ public static class ReplayPauseMenuManager
 
         if (writeIdx != totalCount)
         {
-            newArrayMo.ReleaseIfGlobalized();
+            newArrayMo.SafeRelease();
             throw new InvalidOperationException(
                 $"[ReplayPauseMenuManager] Rebuilt array length mismatch (expected {totalCount}, wrote {writeIdx}).");
         }
@@ -564,7 +564,7 @@ public static class ReplayPauseMenuManager
 
         var previousBuiltMo = snapshot.CurrentBuiltMenuItemsMo;
         if (previousBuiltMo != null)
-            PendingDisposals.Add(previousBuiltMo.ReleaseIfGlobalized);
+            PendingDisposals.Add(() => previousBuiltMo.SafeRelease());
 
         snapshot.CurrentBuiltMenuItemsMo = newArrayMo;
         snapshot.AppliedVersion = _modificationVersion;
@@ -572,10 +572,10 @@ public static class ReplayPauseMenuManager
 
     private static void ReleaseSnapshotHandles(MenuDataSnapshot snapshot)
     {
-        snapshot.CurrentBuiltMenuItemsMo?.ReleaseIfGlobalized();
+        snapshot.CurrentBuiltMenuItemsMo?.SafeRelease();
         snapshot.CurrentBuiltMenuItemsMo = null;
-        snapshot.OriginalMenuItemsMo.ReleaseIfGlobalized();
-        snapshot.MenuDataMo.ReleaseIfGlobalized();
+        snapshot.OriginalMenuItemsMo.SafeRelease();
+        snapshot.MenuDataMo.SafeRelease();
     }
 
     private sealed class SlotState

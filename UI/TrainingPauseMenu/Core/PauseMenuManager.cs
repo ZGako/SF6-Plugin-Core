@@ -552,7 +552,7 @@ public static class PauseMenuManager
                         }
                         catch
                         {
-                            newArrMo.ReleaseIfGlobalized();
+                            newArrMo.SafeRelease();
                             throw;
                         }
                     }
@@ -849,7 +849,7 @@ public static class PauseMenuManager
 
         public void ReleaseResources()
         {
-            OriginalChildDataMo?.ReleaseIfGlobalized();
+            OriginalChildDataMo?.SafeRelease();
         }
 
         public void RestoreChildData(ManagedObject elementMo)
@@ -927,7 +927,7 @@ public static class PauseMenuManager
 
         public void ClearSnapshot()
         {
-            OriginalMenuDataMo?.ReleaseIfGlobalized();
+            OriginalMenuDataMo?.SafeRelease();
             OriginalMenuDataMo = null;
             Snapshot?.ReleaseResources();
             Snapshot = null;
@@ -936,7 +936,7 @@ public static class PauseMenuManager
 
         public void ReleaseCustomChildArray()
         {
-            CustomChildArrayMo?.ReleaseIfGlobalized();
+            CustomChildArrayMo?.SafeRelease();
             CustomChildArrayMo = null;
         }
 

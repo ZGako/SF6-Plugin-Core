@@ -97,14 +97,14 @@ public abstract class CustomReplayItemBase : IUICustomReplayElementInitializatio
             foreach (var msg in ChildMessages)
                 msg.Dispose();
 
-        _childDataArrayMo?.ReleaseIfGlobalized();
+        _childDataArrayMo?.SafeRelease();
         _childDataArrayMo = null;
 
         foreach (var childMo in _childDataElementMos)
-            childMo.ReleaseIfGlobalized();
+            childMo.SafeRelease();
         _childDataElementMos.Clear();
 
-        _customItemMo?.ReleaseIfGlobalized();
+        _customItemMo?.SafeRelease();
         _customItemMo = null;
     }
 

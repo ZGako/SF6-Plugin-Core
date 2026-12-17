@@ -1,3 +1,5 @@
+using SF6_Plugin_Core.Memory;
+
 namespace SF6_Plugin_Core.UI.Localization;
 
 /// <summary>
@@ -140,7 +142,7 @@ public class CustomMessage : IDisposable
         {
             for (var i = 0; i < _cachedEngineStrings.Length; i++)
             {
-                _cachedEngineStrings[i]?.ReleaseIfGlobalized();
+                _cachedEngineStrings[i]?.SafeRelease();
                 _cachedEngineStrings[i] = null;
             }
         }

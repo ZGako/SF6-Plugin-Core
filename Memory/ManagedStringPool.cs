@@ -55,14 +55,14 @@ public sealed class ManagedStringPool : IDisposable
     ///     Releases all globalized RE Engine strings retained by this pool and clears the internal cache.
     /// </summary>
     /// <remarks>
-    ///     Invokes <c>ReleaseIfGlobalized()</c> on each pooled string so that the RE Engine runtime can reclaim
+    ///     Invokes <c>SafeRelease()</c> on each pooled string so that the RE Engine runtime can reclaim
     ///     the underlying unmanaged memory.
     /// </remarks>
     public void Clear()
     {
         lock (_lock)
         {
-            foreach (var str in _pool.Values) str.ReleaseIfGlobalized();
+            foreach (var str in _pool.Values) str.SafeRelease();
             _pool.Clear();
         }
     }

@@ -1,3 +1,4 @@
+using SF6_Plugin_Core.Memory;
 using SF6_Plugin_Core.UI.InjectionShared;
 
 namespace SF6_Plugin_Core.UI.TrainingPauseMenu.CustomElements;
@@ -41,7 +42,7 @@ public class UICustomElementRequestNode(Guid functionId, IUICustomTrainingElemen
         // assign the childData array to the custom element before releasing the previous array
         customElementData.ChildData = childDataArray;
         ChildDataArrayMo = newChildDataArrayMo;
-        previousChildDataArrayMo?.ReleaseIfGlobalized();
+        previousChildDataArrayMo?.SafeRelease();
 
 
         // add the hooks to the custom element

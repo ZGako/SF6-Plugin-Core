@@ -75,10 +75,10 @@ public abstract class CustomOptionBase : IUICustomOptionsElementInitialization
 
         foreach (var message in ValueMessageList) message.Dispose();
 
-        _customOptionDataMo?.ReleaseIfGlobalized();
+        _customOptionDataMo?.SafeRelease();
         _customOptionDataMo = null;
 
-        _settingsUnitMo?.ReleaseIfGlobalized();
+        _settingsUnitMo?.SafeRelease();
         _settingsUnitMo = null;
     }
 

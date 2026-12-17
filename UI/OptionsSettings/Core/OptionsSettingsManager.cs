@@ -66,7 +66,7 @@ public static class OptionsSettingsManager
         foreach (var (tabKey, listMo) in AddedTabs)
         {
             unitLists.Remove(tabKey);
-            listMo.ReleaseIfGlobalized();
+            listMo.SafeRelease();
         }
 
         AddedTabs.Clear();
@@ -205,7 +205,7 @@ public static class OptionsSettingsManager
             }
             else
             {
-                foreach (var (_, listMo) in AddedTabs) listMo.ReleaseIfGlobalized();
+                foreach (var (_, listMo) in AddedTabs) listMo.SafeRelease();
                 AddedTabs.Clear();
 
                 foreach (var request in ModificationRequestPaths.Keys)
@@ -317,7 +317,7 @@ public static class OptionsSettingsManager
 
                     if (!hasModifications)
                     {
-                        currentNode.CachedElement.ReleaseIfGlobalized();
+                        currentNode.CachedElement.SafeRelease();
                         currentNode.CachedElement = null;
                         continue;
                     }
@@ -588,7 +588,7 @@ public static class OptionsSettingsManager
             }
             else
             {
-                foreach (var (_, listMo) in AddedTabs) listMo.ReleaseIfGlobalized();
+                foreach (var (_, listMo) in AddedTabs) listMo.SafeRelease();
                 AddedTabs.Clear();
             }
 
@@ -730,7 +730,7 @@ public static class OptionsSettingsManager
             foreach (var appendRequest in AppendRequests.ToList()) ClearAppendRequest(appendRequest, pendingDisposals);
             RemoveRequests.Clear();
 
-            CachedElement?.ReleaseIfGlobalized();
+            CachedElement?.SafeRelease();
             CachedElement = null;
         }
     }

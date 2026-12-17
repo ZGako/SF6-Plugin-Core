@@ -195,7 +195,7 @@ public static class MemoryHelpers
     /// <typeparam name="T">The RE Engine element type (for example <see cref="app.Option.OptionUnitBase" />).</typeparam>
     /// <param name="globalize">
     ///     When <see langword="true" /> (the default), calls <c>Globalize()</c> on the returned list; the caller is
-    ///     then responsible for calling <c>ReleaseIfGlobalized()</c> when discarding it.
+    ///     then responsible for calling <c>SafeRelease()</c> when discarding it.
     /// </param>
     /// <returns>
     ///     The newly created VM list as a <see cref="ManagedObject" />, or <see langword="null" /> if reflection metadata
@@ -229,6 +229,25 @@ public static class MemoryHelpers
             newListMo.Globalize();
 
         return newListMo;
+    }
+
+    /// <summary>
+    ///     Releases a globalized RE Engine <see cref="ManagedObject" /> and suppresses .NET finalization on the
+    ///     wrapper so <c>REFrameworkNET.ManagedObject.Internal_Finalize</c> cannot later call <c>get_ref_count</c>
+    ///     on an already-released (<c>m_weak == true</c>) pointer after RE Engine frees or unmaps the native object.
+    /// </summary>
+    /// <remarks>
+    ///     Intentionally avoids <see cref="ManagedObject.Dispose" />, which clears <c>m_object</c> and returns the
+    ///     wrapper to REFramework.NET's shared pool even if other callers still reference it.
+    /// </remarks>
+    /// <param name="managedObj">The RE Engine <see cref="ManagedObject" /> to release, or <see langword="null" />.</param>
+    public static void SafeRelease(this ManagedObject? managedObj)
+    {
+        if (managedObj == null)
+            return;
+
+        GC.SuppressFinalize(managedObj);
+        managedObj.ReleaseIfGlobalized();
     }
 
     // public static ManagedObject? CreateGenericList<T>(bool globalize = true) where T : class
